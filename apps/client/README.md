@@ -70,9 +70,9 @@ The client loader exposes the following HTTP routes:
 
 ## Watch Mode
 
-When `--watch` is enabled, the client loader starts a WebSocket server on `--watch-port` (or a random free port). Any file change in the game directory causes the server to broadcast an `update` message. The `loader-website` frontend listens for this message and reloads the page automatically.
+When `--watch` is enabled, the client loader starts a WebSocket server on `--watch-port` (or a random free port). The loader broadcasts one `update` message 100 ms after the last change in the game directory. The `loader-website` frontend listens for this message and reloads the page automatically.
 
-You can also pass `--watch-server-dir` to trigger a reload when the server game directory changes — useful when both sides are compiled simultaneously.
+With `--watch-server-dir`, the client loader also watches the server game directory with a separate 100 ms timer. Changes in one directory do not delay or cancel a reload from the other.
 
 ## HTTPS / TLS
 

@@ -47,10 +47,11 @@ changes.
 
 ## Live reload
 
-With `--watch`, the client loader watches the build folder and sends `update` on its WebSocket
-when a file changes. The loading page then reloads. Changes closer than 100 ms count as one. When
-`nf start` passes `--watch-server-dir`, a change in the server build reloads the page too, 100 ms
-later, to give the server time to restart.
+With `--watch`, the client loader watches the build folder. It sends one `update` on its WebSocket
+100 ms after the last change in a burst. The loading page then reloads.
+
+When `nf start` passes `--watch-server-dir`, the server build folder has its own 100 ms timer.
+If both folders change, each triggers a reload independently.
 
 ## HTTPS
 

@@ -60,7 +60,7 @@ The server loader runs in two processes:
 
 ## Watch Mode
 
-When `--watch` is enabled, the loader watches the game directory recursively. On any file change, the running worker is killed and a new worker is immediately forked with a fresh state. The first change restarts the worker, and further changes in the next 100 ms are ignored, so a burst of changes within that window causes one restart.
+When `--watch` is enabled, the loader watches the game directory recursively. Each change resets a 100 ms timer. Once the directory has been quiet for 100 ms, the loader kills the running worker and forks a new one with a fresh state.
 
 ## Environment Variables
 

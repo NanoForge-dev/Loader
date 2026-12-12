@@ -26,26 +26,19 @@ export const startWatch = (gameDir: string, port?: string, serverGameDir?: strin
     url: server.url.toString(),
   };
 
-  let lastCall = Date.now();
-
-  const onClientWatch = () => {
-    if (lastCall + 100 > Date.now()) return;
-    lastCall = Date.now();
-    server.publish("watch", "update");
-    console.log(`[Watcher] Game client triggered an updated`);
+  const watchDir = (dir: string, source: string) => {
+    let timer: ReturnType<typeof setTimeout>;
+    watch(dir, { recursive: true }, () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        server.publish("watch", "update");
+        console.log(`[Watcher] Game ${source} triggered an updated`);
+      }, 100);
+    });
   };
 
-  const onServerWatch = () => {
-    if (lastCall + 100 > Date.now()) return;
-    lastCall = Date.now();
-    setTimeout(() => {
-      server.publish("watch", "update");
-      console.log(`[Watcher] Game server triggered an updated`);
-    }, 100);
-  };
-
-  watch(gameDir, { recursive: true }, onClientWatch);
-  if (serverGameDir) watch(serverGameDir, { recursive: true }, onServerWatch);
+  watchDir(gameDir, "client");
+  if (serverGameDir) watchDir(serverGameDir, "server");
 
   console.log(`Watcher started on url ${server.url.toString()}`);
 };

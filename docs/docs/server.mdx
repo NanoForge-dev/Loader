@@ -29,8 +29,8 @@ the loader restarts (stop and start `nf dev` or `nf start`).
 ## Restart on change
 
 With `--watch` (set by [`nf dev`](/docs/cli/commands/dev)), the loader watches the build folder.
-When a file changes, it stops the worker and starts a new one, with a clean state. Changes closer
-than 100 ms count as one restart.
+Each change resets a 100 ms timer. Once the folder has been quiet for 100 ms, the loader stops
+the worker and starts a new one with a clean state.
 
 Players connected to the old worker lose their connection when it restarts.
 
