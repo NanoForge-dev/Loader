@@ -5,7 +5,9 @@ export const getManifest = async (): Promise<IManifest> => {
   setLoadingStatus("Fetching manifest");
   const res = await fetch(`/manifest`);
   if (!res.ok) {
-    throw new Error();
+    const body = await res.json().catch(() => null);
+    const message = [body?.error, body?.details].filter(Boolean).join(" : ");
+    throw new Error(message || `HTTP Error ${res.status}`);
   }
   return await res.json();
 };
