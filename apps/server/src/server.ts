@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { getFiles } from "./files";
 import { startWatch } from "./watch";
 
-const bootstrap = async () => {
+const bootstrap = () => {
   program
     .name("server loader")
     .description("run server loader")
@@ -28,30 +28,43 @@ const bootstrap = async () => {
 
   if (!dir) throw new Error("No game dir specified");
 
-  let mainPath: string | undefined = undefined;
-  const paths = getFiles(dir).filter(([path, fullPath]) => {
-    if (path !== "/main.js") return true;
-    mainPath = resolve(fullPath);
-    return false;
-  });
-
-  if (!mainPath) throw new Error("No main.js found");
-
   let child: ChildProcess | undefined;
 
-  const runWorker = async () => {
+  const runWorker = () => {
     if (child) {
       child.kill();
       child = undefined;
     }
 
+    let files: [string, string][];
+    try {
+      files = getFiles(dir);
+    } catch (error) {
+      // A rebuild can remove a file between readdir and stat.
+      if (!watch || (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      console.warn(error);
+      return false;
+    }
+
+    let mainPath: string | undefined;
+    const paths = files.filter(([path, fullPath]) => {
+      if (path !== "/main.js") return true;
+      mainPath = resolve(fullPath);
+      return false;
+    });
+
+    if (!mainPath) {
+      if (!watch) throw new Error("No main.js found");
+      console.warn("No main.js found, waiting for changes");
+      return false;
+    }
+
     const __filename = fileURLToPath(import.meta.url);
-    child = fork(
-      join(dirname(__filename), "worker.js"),
-      [mainPath as string, JSON.stringify(paths)],
-      { env: editorIpc ? { ...process.env, NANOFORGE_EDITOR_IPC: "1" } : process.env },
-    );
+    child = fork(join(dirname(__filename), "worker.js"), [mainPath, JSON.stringify(paths)], {
+      env: editorIpc ? { ...process.env, NANOFORGE_EDITOR_IPC: "1" } : process.env,
+    });
     if (editorIpc) child.on("message", (message) => process.send?.(message));
+    return true;
   };
 
   if (editorIpc) {
@@ -61,8 +74,7 @@ const bootstrap = async () => {
   }
 
   if (watch) startWatch(dir, runWorker);
-
-  await runWorker();
+  else runWorker();
 };
 
-bootstrap().then();
+bootstrap();
